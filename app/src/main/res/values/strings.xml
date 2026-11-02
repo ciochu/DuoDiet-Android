@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">DuoDiet</string>
+    <string name="nav_planner">Planer</string>
+    <string name="nav_recipes">Przepisy</string>
+    <string name="nav_fridge">Lodówka</string>
+    <string name="nav_shopping">Zakupy</string>
+    <string name="nav_profiles">Profile</string>
+    <string name="pot_summary">Garnek Wspólny</string>
+    <string name="ai_assistant">Asystent AI</string>
+</resources>

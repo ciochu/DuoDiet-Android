@@ -1,0 +1,3 @@
+[submodule "web_repo"]
+	path = web_repo
+	url = https://github.com/ciochu/Duodiet.git

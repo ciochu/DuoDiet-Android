@@ -1,0 +1,25 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+**/build/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Backend AI (Node.js)
+backend/node_modules/
+backend/dist/
+backend/.env
+
+# Sekrety i pliki robocze
+.env
+scratch/
+dump.xml

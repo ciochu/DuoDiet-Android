@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "103418306246",
+    "project_id": "gen-lang-client-0442379515",
+    "storage_bucket": "gen-lang-client-0442379515.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:103418306246:android:aad1dd8db63edf4193c1c7",
+        "android_client_info": {
+          "package_name": "com.duodiet.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "103418306246-j11c96pvcadh0gsq765hj6rj1cl56qdp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDoZQLo-rEEy3_XZbavwrtkfism26oqXik"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "103418306246-j11c96pvcadh0gsq765hj6rj1cl56qdp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
