@@ -160,6 +160,19 @@ data class Recipe(
         return ((score + 1) / 2).toInt().coerceIn(1, 5)
     }
 
+    /** "1 porcja", "2 porcje", "5 porcji" */
+    @get:Exclude
+    val servingsLabel: String
+        get() {
+            val n = servings
+            val form = when {
+                n == 1 -> "porcja"
+                n % 10 in 2..4 && n % 100 !in 12..14 -> "porcje"
+                else -> "porcji"
+            }
+            return "$n $form"
+        }
+
     /** Admin może edytować wszystko, pozostali tylko własne przepisy. */
     fun canBeEditedBy(userId: String?, isAdmin: Boolean): Boolean =
         isAdmin || (!userId.isNullOrBlank() && authorId == userId)

@@ -226,7 +226,7 @@ fun RecipeDetailSheet(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "${recipe.servings} porcje",
+                                    text = recipe.servingsLabel,
                                     color = Color.White,
                                     fontSize = 12.sp
                                 )

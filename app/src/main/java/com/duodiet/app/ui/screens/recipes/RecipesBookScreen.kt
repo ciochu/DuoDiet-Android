@@ -324,7 +324,7 @@ fun RecipeCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${recipe.prepTime} min • ${recipe.servings} porcje",
+                                text = "${recipe.prepTime} min • ${recipe.servingsLabel}",
                                 fontSize = 12.sp,
                                 color = Slate500
                             )

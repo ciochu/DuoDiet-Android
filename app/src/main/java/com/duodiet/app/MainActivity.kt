@@ -153,11 +153,17 @@ fun MainAppContent(
     val isAdmin = currentEmail != null && currentEmail in adminEmails
     val currentUid = currentUser?.uid
 
-    val myProfileName = profiles.find { it.email?.equals(currentUser?.email, ignoreCase = true) == true }?.displayNameClean
+    // Mój profil: po e-mailu, po UID, a w ostateczności profil właściciela gospodarstwa
+    val myProfile = profiles.find { it.email != null && it.email.equals(currentUser?.email, ignoreCase = true) }
+        ?: profiles.find { !it.userId.isNullOrBlank() && it.userId == currentUid }
+        ?: profiles.find { it.role == "owner" && household.ownerId.isNotBlank() && household.ownerId == currentUid }
+        ?: profiles.find { p -> currentUser?.displayName?.let { dn -> p.displayNameClean.take(4).equals(dn.take(4), ignoreCase = true) } == true }
+    val myProfileName = myProfile?.displayNameClean
         ?: currentUser?.displayName?.split(" ")?.firstOrNull()
         ?: "Przemek"
-    val partnerProfileName = profiles.find { it.email?.equals(currentUser?.email, ignoreCase = true) != true }?.displayNameClean
-        ?: "Dorota"
+    val partnerProfileName = profiles.firstOrNull { it.id != myProfile?.id && !it.isChild && it.displayNameClean != myProfileName }
+        ?.displayNameClean
+        ?: "Partner"
 
     // Każdy przepis musi mieć autora — w sesji admina uzupełniamy brakujących autorów
     LaunchedEffect(isAdmin, householdId, currentUid) {

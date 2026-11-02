@@ -175,8 +175,10 @@ class OpenFoodFactsSuggestRepository private constructor(private val context: Co
                 ref to score
             }
                 .sortedByDescending { it.second }
-                .take(limit)
                 .map { it.first }
+                // Ta sama nazwa różnych producentów — pokazujemy raz
+                .distinctBy { normalizedNames[it.code]?.replace(" ", "") }
+                .take(limit)
         }
     }
 

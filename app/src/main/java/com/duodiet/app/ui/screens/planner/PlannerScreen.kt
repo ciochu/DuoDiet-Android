@@ -175,7 +175,15 @@ fun PlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Dzisiaj • ${mealPlan.mealType.replaceFirstChar { it.uppercase() }}",
+                            text = "Dzisiaj • " + when (mealPlan.mealType.lowercase()) {
+                                "breakfast" -> "Śniadanie"
+                                "lunch" -> "Lunch"
+                                "dinner" -> "Obiad"
+                                "snack" -> "Przekąska"
+                                "supper" -> "Kolacja"
+                                "dessert" -> "Deser"
+                                else -> mealPlan.mealType.replaceFirstChar { it.uppercase() }
+                            },
                             fontWeight = FontWeight.SemiBold,
                             color = Slate700
                         )

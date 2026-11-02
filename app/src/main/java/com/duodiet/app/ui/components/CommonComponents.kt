@@ -203,6 +203,10 @@ fun MemberPortionCard(
     onEatenClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Starsze plany mają w nazwie dopiski ról, np. "Przemek (Rodzic / Główny)"
+    val profileName = remember(portion.profileName) {
+        com.duodiet.app.data.model.DietProfile(name = portion.profileName).displayNameClean
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -226,7 +230,7 @@ fun MemberPortionCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = portion.profileName.take(1).uppercase(),
+                            text = profileName.take(1).uppercase(),
                             fontWeight = FontWeight.Bold,
                             color = Emerald700
                         )
@@ -234,7 +238,7 @@ fun MemberPortionCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = portion.profileName,
+                            text = profileName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )

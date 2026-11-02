@@ -58,6 +58,8 @@ fun ShoppingListScreen(
     var suppressSuggestions by remember { mutableStateOf(false) }
 
     val checkedCount = items.count { it.checked }
+    // Do kupienia na górze, kupione na dole
+    val sortedItems = remember(items) { items.sortedBy { it.checked } }
 
     // Baner z ostatnim powiadomieniem od partnera (wykrywanie odbywa się na poziomie aplikacji)
     var activeToast by remember { mutableStateOf<FamilyShoppingNotification?>(null) }
@@ -393,7 +395,7 @@ fun ShoppingListScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(items, key = { it.id }) { item ->
+                    items(sortedItems, key = { it.id }) { item ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -459,7 +461,10 @@ fun ShoppingListScreen(
                                                 color = Emerald700,
                                                 fontWeight = FontWeight.Medium
                                             )
-                                        } else if (!item.checked && !item.addedBy.isNullOrBlank() && !item.addedBy.equals(currentUserName, ignoreCase = true)) {
+                                        } else if (!item.checked && !item.addedBy.isNullOrBlank() &&
+                                            item.addedById != currentUserId &&
+                                            !item.addedBy.equals(currentUserName, ignoreCase = true)
+                                        ) {
                                             Text(
                                                 text = "Dodał(a): ${item.addedBy}",
                                                 fontSize = 11.sp,
