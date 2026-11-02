@@ -23,3 +23,7 @@ backend/.env
 .env
 scratch/
 dump.xml
+
+# Testy reguł Firestore
+firestore-tests/node_modules/
+*.log

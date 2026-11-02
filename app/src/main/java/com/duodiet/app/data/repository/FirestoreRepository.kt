@@ -304,7 +304,60 @@ class FirestoreRepository {
     suspend fun saveMealPlan(householdId: String, plan: MealPlan) {
         val docId = if (plan.id.isNotBlank()) plan.id else firestore.collection("households").document(householdId).collection("mealPlans").document().id
         val finalPlan = plan.copy(id = docId, householdId = householdId)
-        firestore.collection("households").document(householdId).collection("mealPlans").document(docId).set(finalPlan).await()
+        // merge: nie kasujemy pól, które dodaje wersja WEB (visualTheme, overrides, ...)
+        try {
+            firestore.collection("households").document(householdId).collection("mealPlans").document(docId)
+                .set(finalPlan, SetOptions.merge()).await()
+        } catch (e: Exception) {
+            Log.e(tag, "Nie udało się zapisać planu $docId", e)
+        }
+    }
+
+    suspend fun deleteMealPlan(householdId: String, planId: String) {
+        if (planId.isBlank()) return
+        try {
+            firestore.collection("households").document(householdId).collection("mealPlans").document(planId).delete().await()
+        } catch (e: Exception) {
+            Log.e(tag, "Nie udało się usunąć planu $planId", e)
+        }
+    }
+
+    /** Licznik napojów domownika na wybrany dzień (null = brak wpisów). */
+    fun getDrinkLogFlow(householdId: String, profileId: String, date: String): Flow<DrinkLog?> = callbackFlow {
+        if (profileId.isBlank()) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
+        }
+        val docRef = firestore.collection("households").document(householdId)
+            .collection("drinkLogs").document("${profileId}_$date")
+        val listener = docRef.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Log.e(tag, "Błąd pobierania napojów: ${error.message}")
+                trySend(null)
+                return@addSnapshotListener
+            }
+            trySend(snapshot?.takeIf { it.exists() }?.toObject(DrinkLog::class.java)?.copy(id = snapshot.id))
+        }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun saveDrinkLog(householdId: String, log: DrinkLog) {
+        val id = "${log.profileId}_${log.date}"
+        try {
+            firestore.collection("households").document(householdId).collection("drinkLogs").document(id)
+                .set(
+                    log.copy(
+                        id = id,
+                        householdId = householdId,
+                        waterMl = log.waterMl.coerceIn(0, 20000),
+                        coffeeCups = log.coffeeCups.coerceIn(0, 50),
+                        teaCups = log.teaCups.coerceIn(0, 50)
+                    )
+                ).await()
+        } catch (e: Exception) {
+            Log.e(tag, "Nie udało się zapisać napojów", e)
+        }
     }
 
     suspend fun addShoppingItem(householdId: String, item: ShoppingItem) {

@@ -28,6 +28,9 @@ import coil.request.ImageRequest
 import com.duodiet.app.data.model.Recipe
 import com.duodiet.app.ui.components.MacroBadge
 import com.duodiet.app.ui.components.RecipeRatingSection
+import com.duodiet.app.domain.engine.MealSlot
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import com.duodiet.app.ui.theme.*
 import com.duodiet.app.ui.utils.CulinaryImageUtils
 import java.io.File
@@ -569,14 +572,16 @@ fun RecipeDetailSheet(
         val dayAfter = remember { today.plusDays(2) }
 
         var selectedDate by remember { mutableStateOf(today.toString()) }
-        var selectedMealType by remember { mutableStateOf(recipe.category.ifBlank { "dinner" }) }
+        val initialSlot = MealSlot.fromKey(recipe.category) ?: MealSlot.DINNER
+        var selectedMealType by remember { mutableStateOf(initialSlot.key) }
         var selectedTime by remember {
             mutableStateOf(
-                when (recipe.category.lowercase()) {
-                    "breakfast" -> "08:30"
-                    "lunch" -> "13:00"
-                    "snack" -> "19:00"
-                    else -> "14:30"
+                when (initialSlot) {
+                    MealSlot.BREAKFAST -> "08:00"
+                    MealSlot.LUNCH -> "11:30"
+                    MealSlot.DINNER -> "14:30"
+                    MealSlot.SNACK -> "17:30"
+                    MealSlot.SUPPER -> "20:00"
                 }
             )
         }
@@ -637,29 +642,21 @@ fun RecipeDetailSheet(
 
                     Text("Pora posiłku:", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Slate700)
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(
-                            "breakfast" to "Śniadanie",
-                            "lunch" to "Lunch",
-                            "dinner" to "Obiad",
-                            "snack" to "Kolacja"
-                        ).forEach { (mealKey, label) ->
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(MealSlot.entries) { slot ->
                             FilterChip(
-                                selected = selectedMealType == mealKey,
+                                selected = selectedMealType == slot.key,
                                 onClick = {
-                                    selectedMealType = mealKey
-                                    selectedTime = when (mealKey) {
-                                        "breakfast" -> "08:30"
-                                        "lunch" -> "12:30"
-                                        "dinner" -> "15:00"
-                                        else -> "19:00"
+                                    selectedMealType = slot.key
+                                    selectedTime = when (slot) {
+                                        MealSlot.BREAKFAST -> "08:00"
+                                        MealSlot.LUNCH -> "11:30"
+                                        MealSlot.DINNER -> "14:30"
+                                        MealSlot.SNACK -> "17:30"
+                                        MealSlot.SUPPER -> "20:00"
                                     }
                                 },
-                                label = { Text(label, fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text("${slot.emoji} ${slot.label}", fontSize = 12.sp) }
                             )
                         }
                     }

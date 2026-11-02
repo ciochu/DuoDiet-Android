@@ -39,6 +39,7 @@ import com.duodiet.app.ui.components.AccountModal
 import com.duodiet.app.ui.navigation.Screen
 import com.duodiet.app.ui.screens.chat.GeminiChatSheet
 import com.duodiet.app.ui.screens.cooking.CookingModeScreen
+import com.duodiet.app.domain.engine.MealPlanFactory
 import com.duodiet.app.ui.screens.fridge.AddPantryItemDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -150,8 +151,10 @@ fun MainAppContent(
         (household.adminEmails + "przemyslawcioch@gmail.com").map { it.lowercase().trim() }.distinct()
     }
     val currentEmail = currentUser?.email?.lowercase()?.trim()
-    val isAdmin = currentEmail != null && currentEmail in adminEmails
     val currentUid = currentUser?.uid
+    // Te same zasady co w WEB (authPermissions.ts) i w firestore.rules
+    val isAdmin = (currentEmail != null && currentEmail in adminEmails) ||
+        (currentUid != null && household.ownerId == currentUid)
 
     // Mój profil: po e-mailu, po UID, a w ostateczności profil właściciela gospodarstwa
     val myProfile = profiles.find { it.email != null && it.email.equals(currentUser?.email, ignoreCase = true) }
@@ -325,7 +328,38 @@ fun MainAppContent(
         }
     }
 
-    val currentMealPlan = mealPlans.firstOrNull()
+    val planRecipe: (Recipe, String, String, String) -> Unit = { r, date, mealType, time ->
+        coroutineScope.launch {
+            repository.saveMealPlan(householdId, MealPlanFactory.fromRecipe(r, householdId, date, mealType, time, profiles))
+            Toast.makeText(context, "Zaplanowano: ${r.title}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Oznaczenie porcji domownika jako zjedzonej / niezjedzonej
+    val toggleEaten: (MealPlan, String) -> Unit = { plan, profileId ->
+        if (plan.id.isBlank()) {
+            Toast.makeText(context, "To przykładowy plan — zaplanuj własne danie", Toast.LENGTH_SHORT).show()
+        } else {
+            val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            // Gdy plan był oznaczony jako zjedzony w całości, rozbijamy to na porcje
+            val base = if (plan.isEaten) plan.portions.map { it.copy(isEaten = true) } else plan.portions
+            val portions = base.map {
+                if (it.profileId == profileId) {
+                    val eaten = !it.isEaten
+                    it.copy(isEaten = eaten, eatenAt = if (eaten) now else null)
+                } else it
+            }
+            val nowEaten = portions.find { it.profileId == profileId }?.isEaten
+                ?: (profileId !in plan.eatenProfileIds)
+            val eatenIds = if (nowEaten) (plan.eatenProfileIds + profileId).distinct() else plan.eatenProfileIds - profileId
+            val updated = plan.copy(
+                portions = portions,
+                eatenProfileIds = eatenIds,
+                isEaten = portions.isNotEmpty() && portions.all { it.isEaten }
+            )
+            coroutineScope.launch { repository.saveMealPlan(householdId, updated) }
+        }
+    }
 
     // Konfiguracja Google Sign-In z Web Client ID z firebase-applet-config
     val gso = remember {
@@ -613,11 +647,21 @@ fun MainAppContent(
     ) { innerPadding ->
         val renderPlanner: @Composable () -> Unit = {
             PlannerScreen(
-                mealPlan = currentMealPlan,
+                profiles = profiles,
+                myProfileId = myProfile?.id,
+                recipes = recipes,
                 weeklySchedule = weeklySchedule,
                 mealPlans = mealPlans,
                 pantryItems = pantryItems,
                 settingsRepo = settingsRepo,
+                drinkLogFlow = { profileId, date -> repository.getDrinkLogFlow(householdId, profileId, date) },
+                onSaveDrinkLog = { log -> coroutineScope.launch { repository.saveDrinkLog(householdId, log) } },
+                onUpdateProfile = { p -> coroutineScope.launch { repository.saveProfile(householdId, p) } },
+                onPlanRecipe = { r, date, slot, time -> planRecipe(r, date, slot, time) },
+                onToggleEaten = { plan, profileId -> toggleEaten(plan, profileId) },
+                onDeletePlan = { plan -> coroutineScope.launch { repository.deleteMealPlan(householdId, plan.id) } },
+                onOpenRecipe = { r -> selectedRecipe = r },
+                onStartCooking = { plan -> cookingMealPlan = plan },
                 onOpenAiChat = { prompt ->
                     chatInitialPrompt = prompt
                     showChatSheet = true
@@ -647,8 +691,7 @@ fun MainAppContent(
                             )
                         }
                     }
-                },
-                onStartCooking = { plan -> cookingMealPlan = plan }
+                }
             )
         }
 
@@ -917,44 +960,7 @@ fun MainAppContent(
                     cookingRecipeFallback = r
                     selectedRecipe = null
                 },
-                onAddToMealPlan = { r, date, mealType, time ->
-                    coroutineScope.launch {
-                        val totalKcal = if (profiles.isNotEmpty()) profiles.sumOf { it.targetKcal } else 2000.0
-                        val portions = if (profiles.isNotEmpty()) {
-                            profiles.map { p ->
-                                val pct = if (profiles.size > 1) (p.targetKcal / totalKcal) * 100.0 else 100.0
-                                val baseGrams = r.servings * 250.0
-                                val portionGrams = (baseGrams * (pct / 100.0)).toInt()
-                                PortionInstruction(
-                                    profileId = p.id,
-                                    profileName = p.displayNameClean,
-                                    percentage = pct,
-                                    portionGramsDesc = "$portionGrams g z garnka",
-                                    finalKcal = (r.baseMacros.kcal * (pct / 100.0)),
-                                    finalProtein = (r.baseMacros.protein * (pct / 100.0)),
-                                    finalFat = (r.baseMacros.fat * (pct / 100.0)),
-                                    finalCarbs = (r.baseMacros.carbs * (pct / 100.0))
-                                )
-                            }
-                        } else emptyList()
-
-                        val newPlan = MealPlan(
-                            householdId = householdId,
-                            recipeId = r.id,
-                            date = date,
-                            mealType = mealType,
-                            recipeTitle = r.title,
-                            baseIngredients = r.ingredients,
-                            instructions = r.instructions,
-                            potSummary = r.potSummary ?: "Wspólny garnek: ${r.title}",
-                            imageUrl = r.imageUrl,
-                            scheduledTime = time,
-                            portions = portions
-                        )
-                        repository.saveMealPlan(householdId, newPlan)
-                        Toast.makeText(context, "Dodano '${r.title}' do planera na $date!", Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onAddToMealPlan = { r, date, mealType, time -> planRecipe(r, date, mealType, time) },
                 onCookWithAi = { prompt ->
                     chatInitialPrompt = prompt
                     showChatSheet = true

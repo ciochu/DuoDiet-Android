@@ -40,14 +40,21 @@ data class DietProfile(
     val goal: String = "maintain", // cut, maintain, bulk
     val activityLevel: String = "moderate",
     val avatarColor: String = "emerald",
-    val isChild: Boolean = false,
-    val isPremium: Boolean = false,
+    @get:PropertyName("isChild") @set:PropertyName("isChild")
+    var isChild: Boolean = false,
+    @get:PropertyName("isPremium") @set:PropertyName("isPremium")
+    var isPremium: Boolean = false,
     val planTier: String = "free",
     val allergies: List<String> = emptyList(),
     val notes: String? = null,
     val allowPartnerViewMeasurements: Boolean = false, // Zgoda partnera na wgląd w wagę i pomiary
     val allowPartnerEditMeasurements: Boolean = false, // Zgoda partnera na dodawanie/edycję pomiarów
-    val allowPartnerViewPhotos: Boolean = false        // Zgoda partnera na wgląd w zdjęcia sylwetki
+    val allowPartnerViewPhotos: Boolean = false,       // Zgoda partnera na wgląd w zdjęcia sylwetki
+    // Monitorowanie napojów na ekranie "Mój dzień" (każde włączane osobno)
+    val trackWater: Boolean = false,
+    val waterGoalMl: Int = 2000,
+    val trackCoffee: Boolean = false,
+    val trackTea: Boolean = false
 ) {
     /**
      * Oczyszczona nazwa profilu - usuwa wszelkie dopiski ról w nawiasach typu (Rodzic / Główny), (Główny) itp.
@@ -116,7 +123,9 @@ data class PortionInstruction(
     val finalProtein: Double = 0.0,
     val finalFat: Double = 0.0,
     val finalCarbs: Double = 0.0,
-    val isEaten: Boolean = false,
+    // Nazwa pola jak w WEB (bez adnotacji Firestore zapisywał "eaten")
+    @get:PropertyName("isEaten") @set:PropertyName("isEaten")
+    var isEaten: Boolean = false,
     val eatenAt: String? = null
 )
 
@@ -206,8 +215,12 @@ data class MealPlan(
     val stepImages: List<String> = emptyList(),
     val potSummary: String = "",
     val imageUrl: String? = null,
-    val isEaten: Boolean = false,
-    val scheduledTime: String? = "13:30"
+    // Nazwa pola jak w WEB (bez adnotacji Firestore zapisywał "eaten")
+    @get:PropertyName("isEaten") @set:PropertyName("isEaten")
+    var isEaten: Boolean = false,
+    val scheduledTime: String? = "13:30",
+    // WEB oznacza zjedzone porcje także listą profili (CookingModeModal)
+    val eatenProfileIds: List<String> = emptyList()
 )
 
 data class ShoppingItem(
@@ -231,6 +244,17 @@ data class ShoppingItem(
     val proteinPer100g: Double? = null,
     val fatPer100g: Double? = null,
     val carbsPer100g: Double? = null
+)
+
+/** Dzienny licznik napojów domownika — dokument drinkLogs/{profileId}_{RRRR-MM-DD}. */
+data class DrinkLog(
+    val id: String = "",
+    val householdId: String = "",
+    val profileId: String = "",
+    val date: String = "",
+    val waterMl: Int = 0,
+    val coffeeCups: Int = 0,
+    val teaCups: Int = 0
 )
 
 data class FamilyShoppingNotification(
